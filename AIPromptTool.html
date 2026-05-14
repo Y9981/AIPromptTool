@@ -1,0 +1,1320 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
+  <title>AI提示词懒人包</title>
+  <style>
+    /* 全局重置与字体 */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+      background: linear-gradient(135deg, #e8f5e9 0%, #e0f2f1 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 500px;
+      background: rgba(255,255,255,0.9);
+      backdrop-filter: blur(20px);
+      border-radius: 28px;
+      box-shadow: 0 20px 40px rgba(0, 80, 70, 0.15), 0 6px 12px rgba(0,0,0,0.05);
+      padding: 28px 22px 32px;
+      border: 1px solid rgba(80, 140, 130, 0.15);
+    }
+
+    /* 头部 */
+    .header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+    .header .icon {
+      font-size: 40px;
+      margin-bottom: 6px;
+    }
+    .header h1 {
+      font-size: 26px;
+      font-weight: 700;
+      color: #1e4a4a;
+      letter-spacing: -0.3px;
+      margin-bottom: 6px;
+    }
+    .header .sub {
+      font-size: 15px;
+      color: #46706b;
+      font-weight: 400;
+      opacity: 0.8;
+    }
+
+    /* 步骤文字 */
+    .step-label {
+      font-size: 13px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #34836e;
+      margin: 20px 0 8px;
+    }
+    .step-label:first-of-type {
+      margin-top: 4px;
+    }
+
+    /* 场景选择下拉框 */
+    select {
+      width: 100%;
+      padding: 16px 18px;
+      font-size: 16px;
+      border: 1.5px solid #cce3de;
+      border-radius: 18px;
+      background: white;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2334836e' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 18px center;
+      background-size: 18px;
+      color: #1e3b38;
+      font-weight: 500;
+      margin-bottom: 12px;
+      transition: 0.2s;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+    }
+    select:focus {
+      outline: none;
+      border-color: #34836e;
+      box-shadow: 0 0 0 3px rgba(52,131,110,0.15);
+    }
+
+    /* 动态表单区域 */
+    #dynamic-form {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      margin: 8px 0 20px;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .field-group label {
+      font-size: 14px;
+      font-weight: 600;
+      color: #1e4a4a;
+      margin-left: 4px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .field-group input[type="text"],
+    .field-group select {
+      width: 100%;
+      padding: 14px 16px;
+      font-size: 15px;
+      border: 1.5px solid #dce9e5;
+      border-radius: 16px;
+      background: #ffffff;
+      color: #1e3b38;
+      font-weight: 400;
+      transition: 0.2s;
+    }
+    .field-group input[type="text"]:focus,
+    .field-group select:focus {
+      outline: none;
+      border-color: #34836e;
+      box-shadow: 0 0 0 3px rgba(52,131,110,0.1);
+    }
+    .field-group input::placeholder {
+      color: #9bb8af;
+      font-weight: 400;
+    }
+
+    /* 多选组 */
+    .checkbox-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: #f7faf9;
+      padding: 12px;
+      border-radius: 18px;
+      border: 1px solid #dce9e5;
+    }
+    .checkbox-group label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 500;
+      font-size: 14px;
+      color: #1e4a4a;
+      background: white;
+      padding: 8px 16px;
+      border-radius: 30px;
+      border: 1px solid #d0e0da;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .checkbox-group input[type="checkbox"] {
+      accent-color: #2d7a65;
+      width: 16px;
+      height: 16px;
+      margin: 0;
+    }
+    .checkbox-group label:has(input:checked) {
+      background: #e0f0ea;
+      border-color: #2d7a65;
+      color: #0e3a30;
+    }
+
+    /* 按钮 */
+    .btn-generate {
+      width: 100%;
+      padding: 18px 22px;
+      background: linear-gradient(105deg, #2d7a65 0%, #34836e 100%);
+      border: none;
+      border-radius: 20px;
+      color: white;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      cursor: pointer;
+      box-shadow: 0 10px 20px rgba(45,122,101,0.25);
+      transition: all 0.25s;
+      margin: 8px 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .btn-generate:active {
+      transform: scale(0.97);
+      background: linear-gradient(105deg, #23634f 0%, #2a6e5a 100%);
+      box-shadow: 0 6px 14px rgba(45,122,101,0.3);
+    }
+
+    /* 预览区 */
+    .preview-box {
+      background: #f4faf8;
+      border: 1px solid #cce3de;
+      border-radius: 20px;
+      padding: 18px;
+      font-size: 15px;
+      line-height: 1.6;
+      color: #1a3a34;
+      word-break: break-word;
+      white-space: pre-wrap;
+      min-height: 100px;
+      max-height: 260px;
+      overflow-y: auto;
+      font-weight: 450;
+      box-shadow: inset 0 2px 6px rgba(0,0,0,0.02);
+    }
+    .preview-placeholder {
+      color: #9bb8af;
+      font-style: italic;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%) scale(0.9);
+      background: #1e3b35;
+      color: white;
+      padding: 14px 28px;
+      border-radius: 40px;
+      font-weight: 600;
+      font-size: 15px;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.2);
+      opacity: 0;
+      transition: opacity 0.25s, transform 0.25s;
+      pointer-events: none;
+      z-index: 999;
+      white-space: nowrap;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+      pointer-events: auto;
+    }
+
+    /* 底部提示 */
+    .footer-note {
+      text-align: center;
+      font-size: 12px;
+      color: #60837b;
+      margin-top: 14px;
+      opacity: 0.8;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div class="icon">🧰</div>
+    <h1>AI提示词懒人包</h1>
+    <div class="sub">填个表，让AI听懂你的话</div>
+  </div>
+
+  <div class="step-label">❶ 选择场景</div>
+  <select id="sceneSelect">
+    <option value="">-- 选一个场景开始 --</option>
+  </select>
+
+  <div class="step-label">❷ 填上你的要求</div>
+  <form id="dynamic-form"></form>
+
+  <button class="btn-generate" id="generateBtn">
+    <span>📋</span> 一键生成并复制
+  </button>
+
+  <div class="step-label">❸ 预览 / 已复制到剪贴板</div>
+  <div id="preview" class="preview-box">
+    <span class="preview-placeholder">生成的提示词会显示在这里…</span>
+  </div>
+  <div class="footer-note">点击上方按钮自动复制，直接粘贴给AI</div>
+</div>
+
+<!-- Toast 提示 -->
+<div id="toast" class="toast">✅ 已复制，可直接粘贴给AI</div>
+
+<!-- 模板管理面板（可视化版） -->
+<div id="adminPanel" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:9999; overflow-y:auto;">
+  <div style="max-width:600px; margin:30px auto; background:white; border-radius:24px; padding:28px 22px; position:relative;">
+    <h2 style="margin-top:0; color:#1e4a4a;">🛠️ 管理场景模板</h2>
+    <button id="closeAdminBtn" style="position:absolute; top:20px; right:20px; background:none; border:none; font-size:28px; cursor:pointer; color:#888;">✕</button>
+    
+    <!-- 场景列表 -->
+    <div id="adminSceneList" style="max-height:300px; overflow-y:auto; margin-bottom:16px;"></div>
+    <button id="addSceneBtn" style="background:#e0f2f1; border:1px solid #34836e; border-radius:12px; padding:12px; width:100%; font-size:16px; cursor:pointer; margin-bottom:20px;">➕ 新增场景</button>
+    
+    <!-- 场景编辑区（默认隐藏） -->
+    <div id="sceneEditor" style="display:none; border-top:1px solid #ddd; padding-top:16px;">
+      <h3 id="editorTitle">编辑场景</h3>
+      
+      <label>场景名称：<input type="text" id="sceneNameInput" style="width:100%; padding:10px; border-radius:12px; border:1px solid #ccc; margin:8px 0;"></label>
+      <label>场景ID（英文标识，如 trip）：<input type="text" id="sceneIdInput" style="width:100%; padding:10px; border-radius:12px; border:1px solid #ccc; margin:8px 0;"></label>
+      
+      <!-- 字段管理 -->
+      <div style="margin:16px 0;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong>📋 字段列表</strong>
+          <button id="addFieldBtn" style="background:#e0f0ea; border:1px solid #2d7a65; border-radius:20px; padding:4px 16px; cursor:pointer; font-size:13px;">+ 添加字段</button>
+        </div>
+        <div id="fieldsContainer" style="margin-top:8px; display:flex; flex-direction:column; gap:8px;">
+          <!-- 动态生成字段卡片 -->
+        </div>
+      </div>
+      
+      <!-- 模板编辑区 -->
+      <label style="margin-top:12px; display:block;">提示词模板：<span style="font-weight:normal; color:#888; font-size:13px;">（点击插入变量）</span><br>
+        <div id="variableButtons" style="margin:8px 0; display:flex; flex-wrap:wrap; gap:6px;"></div>
+        <textarea id="sceneTemplateInput" rows="5" style="width:100%; padding:10px; border-radius:12px; border:1px solid #ccc; font-family:monospace;"></textarea>
+      </label>
+      
+      <div style="display:flex; gap:12px; margin-top:16px;">
+        <button id="saveSceneBtn" style="flex:1; padding:12px; background:#2d7a65; color:white; border:none; border-radius:12px; font-weight:bold; cursor:pointer;">💾 保存场景</button>
+        <button id="cancelSceneBtn" style="flex:1; padding:12px; background:#eee; border:1px solid #ccc; border-radius:12px; cursor:pointer;">取消</button>
+      </div>
+    </div>
+    
+    <!-- 字段编辑弹窗（隐藏） -->
+    <div id="fieldEditorModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:10000; align-items:center; justify-content:center;">
+      <div style="background:white; border-radius:20px; padding:24px; width:90%; max-width:420px;">
+        <h3 id="fieldEditorTitle">添加字段</h3>
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          <label>字段类型：
+            <select id="fieldTypeSelect" style="width:100%; padding:10px; border-radius:10px; border:1px solid #ccc;">
+              <option value="text">文本输入</option>
+              <option value="select">下拉选择（带建议）</option>
+              <option value="checkbox">多选</option>
+            </select>
+          </label>
+          <label>字段标签（显示给用户看）：<input type="text" id="fieldLabelInput" placeholder="例如：出发地" style="width:100%; padding:10px; border-radius:10px; border:1px solid #ccc;"></label>
+          <label>字段ID（英文，用于占位符）：<input type="text" id="fieldIdInput" placeholder="例如：from" style="width:100%; padding:10px; border-radius:10px; border:1px solid #ccc;"></label>
+          <label>占位提示文本（可选）：<input type="text" id="fieldPlaceholderInput" placeholder="例如：如广州" style="width:100%; padding:10px; border-radius:10px; border:1px solid #ccc;"></label>
+          <div id="optionsContainer" style="display:none;">
+            <label>选项（每行一个）：<textarea id="fieldOptionsInput" rows="4" placeholder="选项1&#10;选项2&#10;..."></textarea></label>
+          </div>
+        </div>
+        <div style="margin-top:20px; display:flex; gap:10px;">
+          <button id="saveFieldBtn" style="flex:1; padding:12px; background:#2d7a65; color:white; border:none; border-radius:12px; font-weight:bold; cursor:pointer;">保存字段</button>
+          <button id="cancelFieldBtn" style="flex:1; padding:12px; background:#eee; border:1px solid #ccc; border-radius:12px; cursor:pointer;">取消</button>
+        </div>
+      </div>
+    </div>
+
+    <hr style="margin:20px 0;">
+    <button id="resetDefaultBtn" style="background:#ffdddd; border:1px solid #cc0000; border-radius:12px; padding:12px; width:100%; cursor:pointer;">⚠️ 恢复默认模板（丢失自定义）</button>
+    <p style="font-size:12px; color:#888; text-align:center;">修改后自动保存到浏览器。</p>
+  </div>
+</div>
+
+<style>
+  #adminSceneList .scene-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 14px;
+    background: #f7faf9;
+    border-radius: 14px;
+    margin-bottom: 10px;
+  }
+  .scene-item .scene-info {
+    font-weight: 500;
+  }
+  .scene-item .scene-actions button {
+    margin-left: 8px;
+    border: none;
+    background: #e0e0e0;
+    padding: 6px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+</style>
+<script>
+
+  (function() {
+    // ---------- 默认模板数据（兜底） ----------
+const defaultTemplates = [
+  {
+    id: "meal_plan",
+    name: "🍳 定制一周菜谱",
+    fields: [
+      { type: "text", id: "people", label: "家庭人数", placeholder: "如：两大一小" },
+      { type: "select", id: "taste", label: "口味偏好", options: ["偏清淡", "偏重口", "不辣"] },
+      { type: "checkbox", id: "has_child", label: "有小孩", options: ["有小孩（需单独做辅食/清淡）"] },
+      { type: "checkbox", id: "appliances", label: "厨具条件", options: ["炒锅", "电饭煲", "烤箱", "空气炸锅", "微波炉"] },
+      { type: "select", id: "time_per_dish", label: "每道菜时间上限", options: ["15分钟", "30分钟", "45分钟", "不限制"] },
+      { type: "text", id: "budget", label: "每日预算（可选）", placeholder: "如：80元" }
+    ],
+    template: "{?people}我家{people}人，{/people}{?taste}口味{taste}，{/taste}{?has_child}{has_child}{/has_child}{?appliances}厨具有{appliances}。{/appliances}想请你帮我定制一周5天的晚餐菜谱，{?time_per_dish}要求每道菜不超过{time_per_dish}，{/time_per_dish}{?budget}每天预算约{budget}。{/budget}请列出每天菜名和大概耗时，并附上一周采购清单。"
+  },
+  {
+    id: "travel_plan",
+    name: "🚗 规划出行行程",
+    fields: [
+      { type: "text", id: "from", label: "出发地", placeholder: "如：广州" },
+      { type: "text", id: "to", label: "目的地", placeholder: "如：成都" },
+      { type: "select", id: "days", label: "游玩天数", options: ["2天", "3天", "4天", "5天", "一周"] },
+      { type: "checkbox", id: "companions", label: "同行人员", options: ["伴侣", "3岁以下小孩", "学龄儿童", "60岁以上老人"] },
+      { type: "select", id: "budget_level", label: "预算偏好", options: ["经济实惠", "中等舒适", "轻奢享受"] },
+      { type: "checkbox", id: "special_needs", label: "特殊需求", options: ["腿脚不便", "需要午休/推车", "饮食清淡", "不吃辣", "需无障碍设施"] },
+      { type: "checkbox", id: "interests", label: "兴趣偏好", options: ["自然风光", "历史古迹", "当地美食", "网红打卡", "博物馆", "躺平放松"] }
+    ],
+    template: "我计划从{from}去{to}{?days}玩{days}{/days}。{?companions}同行有{companions}。{/companions}{?budget_level}预算{budget_level}。{/budget_level}{?special_needs}特别需求：{special_needs}。{/special_needs}{?interests}我们喜欢{interests}。{/interests}请帮我规划一个轻松悠闲的详细行程，别太赶，每天标注交通和餐饮建议。"
+  },
+  {
+    id: "gift_idea",
+    name: "🎁 挑选礼物推荐",
+    fields: [
+      { type: "text", id: "recipient", label: "收礼人", placeholder: "如：女朋友、爸爸、5岁男孩" },
+      { type: "select", id: "occasion", label: "送礼场合", options: ["生日", "纪念日", "探望病人", "新年/春节", "升职/入职", "毕业"] },
+      { type: "text", id: "budget_gift", label: "预算范围", placeholder: "如：200-500元" },
+      { type: "text", id: "interests_gift", label: "TA的兴趣爱好", placeholder: "如：摄影、读书、健身" },
+      { type: "text", id: "avoid", label: "避雷/不想要什么", placeholder: "如：不要化妆品、不要摆件" }
+    ],
+    template: "我需要给{recipient}{?occasion}买一份{occasion}礼物{/occasion}{?budget_gift}，预算约{budget_gift}{/budget_gift}。{?interests_gift}TA喜欢{interests_gift}，{/interests_gift}{?avoid}最好不要{avoid}。{/avoid}请推荐5个具体的礼物方案，每个说明推荐理由和大致价格。"
+  },
+  {
+    id: "product_compare",
+    name: "🛒 对比选购家电/数码",
+    fields: [
+      { type: "text", id: "category", label: "想买什么", placeholder: "如：空气炸锅、扫地机器人" },
+      { type: "text", id: "usage", label: "主要用途/场景", placeholder: "如：二人家庭、早餐烤吐司" },
+      { type: "select", id: "budget_compare", label: "预算区间", options: ["300以下", "300-800", "800-1500", "1500-3000", "3000以上"] },
+      { type: "checkbox", id: "priority", label: "最看重的点", options: ["性价比", "品牌口碑", "静音", "占地小", "颜值", "操作简单", "售后方便"] },
+      { type: "text", id: "concern", label: "特别顾虑", placeholder: "如：怕闲置、怕噪音大" }
+    ],
+    template: "我想买{category}，{?usage}主要用于{usage}。{/usage}{?budget_compare}预算{budget_compare}，{/budget_compare}{?priority}最看重{priority}。{/priority}{?concern}另外我担心{concern}。{/concern}请帮我对比目前市面上3-4款热门型号，列出优缺点和选购建议。"
+  },
+  {
+    id: "fridge_saver",
+    name: "📦 拯救冰箱剩菜",
+    fields: [
+      { type: "text", id: "ingredients", label: "现有食材（尽量列全）", placeholder: "如：半颗卷心菜、两个番茄、鸡蛋、剩红烧肉" },
+      { type: "text", id: "urgent", label: "快要坏掉的优先处理", placeholder: "如：小葱、豆腐" },
+      { type: "select", id: "meal_type", label: "想做哪一餐", options: ["午餐", "晚餐", "随便，能吃掉就行"] },
+      { type: "text", id: "people_fridge", label: "几人份", placeholder: "如：1人" },
+      { type: "checkbox", id: "diet_req", label: "饮食限制", options: ["不吃辣", "低碳水", "素食"] }
+    ],
+    template: "我的冰箱里有{ingredients}，{?urgent}其中{urgent}需要尽快吃掉。{/urgent}{?meal_type}想做{meal_type}，{/meal_type}{?people_fridge}{people_fridge}份。{/people_fridge}{?diet_req}饮食限制：{diet_req}。{/diet_req}请帮我组合出2-3个简单快手的菜，尽量不要浪费食材。"
+  },
+  {
+    id: "explain_concept",
+    name: "💡 快速搞懂一个概念",
+    fields: [
+      { type: "text", id: "concept", label: "想了解的概念/术语", placeholder: "如：区块链、碳中和、GDP" },
+      { type: "select", id: "level", label: "解释给谁听", options: ["小学生", "中学生", "完全不懂的成年人", "我奶奶"] },
+      { type: "select", id: "format", label: "输出方式", options: ["打比方讲故事", "用生活例子", "先一句话总结再展开", "用对话形式"] },
+      { type: "text", id: "context", label: "为什么想了解（可选）", placeholder: "如：看新闻总看到、考公需要" }
+    ],
+    template: "请用{level}能听懂的方式解释「{concept}」{?format}，用{format}的方式{/format}。{?context}我了解到这个是因为{context}。{/context}请先说最核心的意思，再举一个生活中的例子帮助理解。"
+  },
+  {
+    id: "daily_meals",
+    name: "🍽️ 今日吃什么",
+    fields: [
+      { type: "text", id: "meal_time", label: "哪一餐", placeholder: "如：早餐、午餐、晚餐" },
+      { type: "text", id: "available", label: "手头可用食材", placeholder: "如：鸡蛋、挂面、青菜" },
+      { type: "text", id: "cook_time", label: "最多能花多长时间", placeholder: "如：20分钟" },
+      { type: "checkbox", id: "diet", label: "特殊要求", options: ["低脂", "高蛋白", "素食", "无辣"] }
+    ],
+    template: "我想做一顿{meal_time}{?available}，手头有{available}{/available}{?cook_time}，最多花{cook_time}{/cook_time}。{?diet}需要{diet}。{/diet}请直接推荐2个具体菜谱和简要步骤。"
+  },
+  {
+    id: "baby_food",
+    name: "👶 宝宝辅食/喂养",
+    fields: [
+      { type: "text", id: "baby_age", label: "宝宝月龄", placeholder: "如：8个月" },
+      { type: "checkbox", id: "allergy", label: "过敏源", options: ["鸡蛋", "牛奶", "海鲜", "小麦"] },
+      { type: "text", id: "current_food", label: "已经能接受的食物", placeholder: "如：米粉、南瓜泥" },
+      { type: "text", id: "goal", label: "想解决什么问题", placeholder: "如：补铁、长牙期磨牙、尝试颗粒食物" }
+    ],
+    template: "宝宝现在{baby_age}{?allergy}，已知过敏源：{allergy}{/allergy}{?current_food}，已经能吃的食物有：{current_food}{/current_food}。我想通过辅食{?goal}达成{goal}的目标{/goal}。请推荐3款适合这个月龄的辅食做法，说明制作时间和注意事项。"
+  },
+  {
+    id: "health_drink",
+    name: "🍵 养生茶饮搭配",
+    fields: [
+      { type: "text", id: "symptom", label: "想调理的问题", placeholder: "如：熬夜上火、手脚冰凉" },
+      { type: "select", id: "season", label: "当前季节", options: ["春", "夏", "秋", "冬"] },
+      { type: "checkbox", id: "taboo", label: "禁忌", options: ["孕期", "经期", "胃寒", "糖尿病"] },
+      { type: "text", id: "available_ingredient", label: "家里已有的材料", placeholder: "如：枸杞、菊花" }
+    ],
+    template: "我最近{symptom}，目前是{season}季{?taboo}，需要注意{taboo}{/taboo}。{?available_ingredient}家里有{available_ingredient}。{/available_ingredient}请推荐2-3款适合的日常茶饮，附材料克数和冲泡要点。"
+  },
+  {
+    id: "homework_helper",
+    name: "📚 辅导孩子作业",
+    fields: [
+      { type: "text", id: "subject", label: "科目/年级", placeholder: "如：小学三年级数学" },
+      { type: "text", id: "topic", label: "具体题目或知识点", placeholder: "如：分数比较大小、鸡兔同笼" },
+      { type: "select", id: "child_style", label: "孩子的学习特点", options: ["好动坐不住", "一说就哭", "理解较慢", "一点就通"] }
+    ],
+    template: "我正在辅导{subject}的孩子，知识点是「{topic}」。孩子属于{child_style}类型。请用最生活化的方式讲解这个知识点，给我一个5分钟的互动讲解方案，要有比喻和提问引导。"
+  },
+  {
+    id: "pet_care",
+    name: "🐱 宠物问题咨询",
+    fields: [
+      { type: "text", id: "pet_type", label: "宠物种类", placeholder: "如：猫、狗、仓鼠" },
+      { type: "text", id: "pet_age", label: "年龄/体型", placeholder: "如：2岁，大型犬" },
+      { type: "text", id: "issue", label: "异常表现", placeholder: "如：频繁抓耳朵、呕吐" },
+      { type: "text", id: "context_pet", label: "可能相关的原因", placeholder: "如：刚换粮、昨天洗了澡" }
+    ],
+    template: "我家的{pet_type}{?pet_age}，{pet_age}{/pet_age}{?issue}最近出现了{issue}的情况{/issue}{?context_pet}，可能和{context_pet}有关{/context_pet}。请问可能是什么原因？我应该如何居家处理？什么情况必须去医院？"
+  },
+  {
+    id: "plant_rescue",
+    name: "🌿 植物急救诊断",
+    fields: [
+      { type: "text", id: "plant_name", label: "植物名称", placeholder: "如：绿萝、多肉" },
+      { type: "text", id: "symptom_plant", label: "症状", placeholder: "如：叶片发黄、边缘焦枯" },
+      { type: "select", id: "light", label: "光照环境", options: ["直射光", "散射光", "纯室内无光"] },
+      { type: "text", id: "water_freq", label: "浇水频率", placeholder: "如：每周一次，浇透" }
+    ],
+    template: "我养的{plant_name}出现了{symptom_plant}的现象。养护环境是{light}{?water_freq}，浇水{water_freq}{/water_freq}。请分析可能的原因，并给出具体的急救和后续养护方案。"
+  },
+  {
+    id: "home_storage",
+    name: "🏠 家居收纳方案",
+    fields: [
+      { type: "text", id: "room", label: "房间/区域", placeholder: "如：厨房、儿童房" },
+      { type: "text", id: "issue_storage", label: "主要困扰", placeholder: "如：台面堆满杂物、衣柜塞不下" },
+      { type: "text", id: "area_size", label: "大约面积或尺寸", placeholder: "如：3平米小阳台、2米宽的衣柜" },
+      { type: "checkbox", id: "style", label: "偏好", options: ["极简", "日系", "省钱优先", "需要可视化美观"] }
+    ],
+    template: "我想重新整理{room}，目前最大的问题是{issue_storage}，大概空间是{area_size}。我偏好{style}风格。请给我一个实操性强的收纳方案，包括需要购买的工具和整理步骤。"
+  },
+  {
+    id: "skin_care",
+    name: "🧴 护肤品搭配建议",
+    fields: [
+      { type: "text", id: "skin_type", label: "肤质", placeholder: "如：混油皮、敏感肌" },
+      { type: "text", id: "concern_skin", label: "想解决的皮肤问题", placeholder: "如：痘印、红血丝、暗沉" },
+      { type: "text", id: "budget_skin", label: "每月预算", placeholder: "如：300-500元" },
+      { type: "text", id: "current_products", label: "正在用的产品", placeholder: "如：某某水乳（可省略）" }
+    ],
+    template: "我是{skin_type}{?concern_skin}，主要想改善{concern_skin}{/concern_skin}。每月护肤预算约{budget_skin}。{?current_products}目前在用{current_products}。{/current_products}请推荐一套早晚护肤流程，包括产品类型和成分建议，不需要指定具体品牌。"
+  },
+  {
+    id: "exercise_plan",
+    name: "🏃 居家/办公微运动",
+    fields: [
+      { type: "text", id: "body_issue", label: "身体不适", placeholder: "如：颈椎疼、腰酸" },
+      { type: "text", id: "time_exercise", label: "每次能花多久", placeholder: "如：10分钟" },
+      { type: "select", id: "space", label: "场地限制", options: ["办公桌前", "家里客厅", "完全无器械"] },
+      { type: "checkbox", id: "intensity", label: "运动强度", options: ["舒缓拉伸", "微微出汗", "明显气喘"] }
+    ],
+    template: "我最近{body_issue}{?time_exercise}，每次大概有{time_exercise}{/time_exercise}，只能在{space}活动。希望能够{intensity}。请给我设计一组3-5个动作的微运动方案，说明每个动作的要领和时长。"
+  },
+  {
+    id: "party_plan",
+    name: "🎉 聚会/聚餐安排",
+    fields: [
+      { type: "text", id: "event_type", label: "聚会类型", placeholder: "如：朋友生日、家庭聚餐" },
+      { type: "text", id: "guest_count", label: "人数", placeholder: "如：6人" },
+      { type: "text", id: "budget_party", label: "预算", placeholder: "如：人均100元" },
+      { type: "checkbox", id: "party_need", label: "必须包含", options: ["儿童友好", "包间", "户外", "可自带酒水"] }
+    ],
+    template: "我想组织一场{event_type}，共{guest_count}人，预算约{budget_party}。要求{party_need}。请给我推荐合适的场所类型和备选菜单（或菜品方向），以及当天的整体流程建议。"
+  },
+  {
+    id: "translate_help",
+    name: "🌐 精准翻译/润色",
+    fields: [
+      { type: "text", id: "original_text", label: "原文", placeholder: "贴入你需要翻译或润色的文字" },
+      { type: "select", id: "target_lang", label: "目标语言/风格", options: ["英语", "日语", "韩语", "正式商务中文", "口语化中文", "小红书种草风格"] },
+      { type: "text", id: "use_case", label: "用在什么地方", placeholder: "如：邮件、社交媒体、汇报PPT" }
+    ],
+    template: "请把下面这段话翻译/改写为{target_lang}，用于{use_case}：\n\n{original_text}\n\n请保持原意，并根据使用场景调整语气。"
+  },
+  {
+    id: "email_reply",
+    name: "✉️ 写邮件/回复客户",
+    fields: [
+      { type: "select", id: "email_type", label: "邮件类型", options: ["工作汇报", "客户道歉", "请求帮助", "催款/催进度", "感谢信"] },
+      { type: "text", id: "recipient_email", label: "收件人身份", placeholder: "如：部门经理、重要客户" },
+      { type: "text", id: "key_points", label: "必须包含的要点", placeholder: "分点列明想要表达的内容" },
+      { type: "select", id: "tone", label: "语气", options: ["正式严谨", "亲切友好", "中立客观", "迫切但不失礼貌"] }
+    ],
+    template: "请帮我写一封{email_type}的邮件，收件人是{recipient_email}，语气要{tone}。需要覆盖以下要点：\n{key_points}\n\n请生成完整邮件草稿，包括合适的标题。"
+  },
+  {
+    id: "health_report",
+    name: "🩺 体检报告初步解读",
+    fields: [
+      { type: "text", id: "indicators", label: "异常指标及数值", placeholder: "如：甘油三酯 2.8，尿酸 520" },
+      { type: "text", id: "age_gender", label: "性别/年龄", placeholder: "如：男，35岁" },
+      { type: "text", id: "habits", label: "生活习惯", placeholder: "如：经常熬夜、爱吃海鲜" }
+    ],
+    template: "我的体检有以下指标异常：{indicators}。我{age_gender}{?habits}，生活习惯：{habits}{/habits}。请用通俗语言解释这些指标偏高的可能原因，给出生活方式调整建议，并指出哪些需要进一步就医。（提醒：本解读仅供参考，不能替代医生诊断）"
+  },
+  {
+    id: "book_recommend",
+    name: "📖 书/影/音推荐",
+    fields: [
+      { type: "text", id: "media_type", label: "想找什么", placeholder: "如：小说、电影、播客" },
+      { type: "text", id: "genre", label: "喜欢的类型/风格", placeholder: "如：悬疑推理、治愈系" },
+      { type: "text", id: "like_example", label: "类似我喜欢的作品", placeholder: "如：《解忧杂货店》、诺兰的电影" },
+      { type: "select", id: "duration", label: "时长/篇幅要求", options: ["碎片读/听", "周末沉浸", "无限制"] }
+    ],
+    template: "我想找{media_type}{?genre}，喜欢{genre}风格{/genre}{?like_example}，类似{like_example}{/like_example}。希望适合{duration}。请推荐3部，并简单说明推荐理由。"
+  },
+  {
+    id: "learn_path",
+    name: "🗺️ 技能学习路径规划",
+    fields: [
+      { type: "text", id: "skill", label: "想学的技能", placeholder: "如：Python编程、尤克里里" },
+      { type: "select", id: "current_level", label: "当前水平", options: ["完全零基础", "懂一点常识", "有一定基础"] },
+      { type: "text", id: "time_per_day", label: "每天可用时间", placeholder: "如：30分钟" },
+      { type: "text", id: "goal_skill", label: "学习目标", placeholder: "如：能写自动化脚本、年会弹唱" }
+    ],
+    template: "我想学{skill}，目前{current_level}，每天大概有{time_per_day}可以投入，目标是{goal_skill}。请帮我规划一个3个月的学习路径，分阶段给出学习重点和资源类型建议（书/教程/练习方向）。"
+  },
+  {
+    id: "decoration",
+    name: "🎨 家居软装/布置建议",
+    fields: [
+      { type: "text", id: "room_deco", label: "空间", placeholder: "如：卧室、客厅阳台" },
+      { type: "text", id: "area_deco", label: "面积", placeholder: "如：15平米" },
+      { type: "text", id: "current_style", label: "现有风格/颜色", placeholder: "如：浅木色地板、白墙" },
+      { type: "text", id: "budget_deco", label: "软装预算", placeholder: "如：3000元" },
+      { type: "text", id: "vibe", label: "想要的感觉", placeholder: "如：温暖治愈、极简冷淡" }
+    ],
+    template: "我想重新布置{room_deco}，大约{area_deco}，现有基础是{current_style}。预算约{budget_deco}，想要{vibe}的感觉。请给我一个详细的软装改造方案，包括需要采购的物品清单和布置要点。"
+  },
+  {
+    id: "daily_outfit",
+    name: "👗 日常穿搭建议",
+    fields: [
+      { type: "select", id: "gender", label: "性别", options: ["女", "男"] },
+      { type: "text", id: "body_shape", label: "身材特点", placeholder: "如：梨形、肩宽、小个子" },
+      { type: "text", id: "occasion_outfit", label: "穿着场合", placeholder: "如：通勤、约会、面试" },
+      { type: "text", id: "season_outfit", label: "季节/温度", placeholder: "如：初秋、18-25度" },
+      { type: "text", id: "wardrobe", label: "衣柜已有的单品", placeholder: "如：白色衬衫、黑色直筒裤" }
+    ],
+    template: "我是{gender}，身材属于{body_shape}，需要为{occasion_outfit}场合搭配。当前{season_outfit}{?wardrobe}，衣柜里已有{wardrobe}{/wardrobe}。请根据我的身材特点，给出3套显高显瘦的搭配方案，说明搭配逻辑，尽量利用已有单品。"
+  },
+  {
+    id: "job_interview",
+    name: "💼 面试准备与模拟",
+    fields: [
+      { type: "text", id: "position", label: "应聘岗位", placeholder: "如：产品经理、行政助理" },
+      { type: "text", id: "company_type", label: "公司类型", placeholder: "如：互联网中厂、国企" },
+      { type: "text", id: "experience", label: "相关经验", placeholder: "如：2年电商运营" },
+      { type: "select", id: "worry", label: "最担心的环节", options: ["自我介绍", "行为面试", "薪资谈判", "无领导小组讨论"] }
+    ],
+    template: "我准备面试{position}岗位，公司是{company_type}。我有{experience}{?worry}，最担心{worry}环节{/worry}。请帮我生成针对性的面试问题清单和回答框架，再模拟一段{worry}的对话示范。"
+  },
+  {
+    id: "trip_checklist",
+    name: "🧳 出行行李清单",
+    fields: [
+      { type: "text", id: "destination", label: "目的地气候", placeholder: "如：三亚30度、高原温差大" },
+      { type: "text", id: "days_trip", label: "出行天数", placeholder: "如：5天4晚" },
+      { type: "select", id: "trip_type", label: "出行类型", options: ["休闲度假", "商务出差", "徒步露营", "亲子旅行"] },
+      { type: "checkbox", id: "special_item", label: "特别需求", options: ["需带正式礼服", "拍摄设备", "儿童推车", "药品"] }
+    ],
+    template: "我要去{destination}，{trip_type}{?days_trip}，共{days_trip}{/days_trip}。{?special_item}需要带{special_item}{/special_item}。请根据这些信息，生成一份详细的行李打包清单，分证件、衣物、日用品、电子设备等类别。"
+  },
+  {
+    id: "car_talk",
+    name: "🤖 跟孩子玩角色扮演（AI扮演）",
+    fields: [
+      { type: "text", id: "role", label: "让AI扮演什么角色", placeholder: "如：会说话的恐龙、哈利·波特" },
+      { type: "text", id: "child_age", label: "孩子年龄", placeholder: "如：5岁" },
+      { type: "text", id: "topic_play", label: "聊天/游戏主题", placeholder: "如：太空探险、森林寻宝" }
+    ],
+    template: "请你扮演{role}，和一个{child_age}的孩子对话。主题是{topic_play}。请用孩子的语言，充满想象力，保持互动，引导孩子思考和提问。现在开始第一句话。"
+  },
+  {
+    id: "mental_talk",
+    name: "🧠 情绪疏导/倾诉",
+    fields: [
+      { type: "text", id: "feeling", label: "当下的感受", placeholder: "如：焦虑、委屈、纠结" },
+      { type: "text", id: "event", label: "发生了什么（可选）", placeholder: "简单描述触发的事件" }
+    ],
+    template: "我现在感到{feeling}{?event}，因为{event}{/event}。请用温暖、共情的方式和我聊聊，帮我梳理情绪，提供一些缓解当前情绪的小练习或视角转换建议。"
+  },
+  {
+    id: "parent_communication",
+    name: "👪 亲子沟通话术",
+    fields: [
+      { type: "text", id: "child_age_com", label: "孩子年龄", placeholder: "如：8岁" },
+      { type: "text", id: "situation", label: "具体冲突场景", placeholder: "如：孩子写作业拖拉、不肯关电视" },
+      { type: "select", id: "parent_style", label: "您常用的沟通方式", options: ["讲道理", "威胁/吼叫", "冷处理", "奖励诱导"] }
+    ],
+    template: "我家孩子{child_age_com}，最近常出现{situation}的问题。我习惯用{parent_style}的方式，但效果不好。请从儿童心理发展角度分析他的需求，并给出三句具体的、非暴力的沟通话术让我试试。"
+  },
+  {
+    id: "scheduling",
+    name: "⏰ 时间管理/日程优化",
+    fields: [
+      { type: "text", id: "roles", label: "你的多重身份", placeholder: "如：上班族妈妈、在读研究生" },
+      { type: "text", id: "fixed_tasks", label: "每天固定任务", placeholder: "如：上班9-6，接送孩子" },
+      { type: "text", id: "goals_todo", label: "想插入的任务", placeholder: "如：健身、阅读、学英语" }
+    ],
+    template: "我是一个{roles}，每天固定的任务有：{fixed_tasks}。我希望能在一天中插入{goals_todo}。请帮我用时间块的方式规划一个理想的一天，并给出2条防止计划落空的建议。"
+  },
+  {
+    id: "financial_check",
+    name: "💰 家庭财务健康诊断",
+    fields: [
+      { type: "text", id: "income", label: "家庭月收入", placeholder: "如：税后2万" },
+      { type: "text", id: "expense", label: "大致月支出分布", placeholder: "如：房贷8千、日常6千" },
+      { type: "text", id: "savings", label: "现有存款/投资", placeholder: "如：存款20万，基金5万" },
+      { type: "text", id: "goal_finance", label: "近期财务目标", placeholder: "如：3年存首付、全家旅游" }
+    ],
+    template: "家庭月入{income}，支出主要是{expense}，现有{savings}。我们的目标是{goal_finance}。请帮我分析当前财务健康度，指出可能的优化点，并给出一个简单的月度预算分配建议。（提醒：此为通用参考，不构成专业投资建议）"
+  },
+  {
+    id: "quick_decision",
+    name: "⚖️ 两难决策分析",
+    fields: [
+      { type: "text", id: "option_a", label: "选项A", placeholder: "如：留在大城市发展" },
+      { type: "text", id: "option_b", label: "选项B", placeholder: "如：回家乡考编" },
+      { type: "text", id: "decision_factors", label: "你纠结的点", placeholder: "如：发展机会 vs 照顾父母" },
+      { type: "select", id: "decision_style", label: "你偏向理性还是感性", options: ["理性分析（逐项打分）", "感性共鸣（倾听内心）"] }
+    ],
+    template: "我在A「{option_a}」和B「{option_b}」之间纠结，最在意{decision_factors}。请从{decision_style}的角度帮我分析：先分别列出各自的利弊，再提供一个简单的加权打分方法，最后给我一个温和的建议。"
+  }
+];
+
+    // ---------- 本地存储键名 ----------
+    const STORAGE_KEY = 'ai_prompt_templates_v1';
+
+    // 从 localStorage 读取模板，如果没有则用默认
+    function loadTemplates() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        }
+      } catch (e) {}
+      return defaultTemplates.slice(); // 返回默认副本
+    }
+
+    // 保存模板到 localStorage
+    function saveTemplates(templatesArray) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(templatesArray));
+    }
+
+    // 当前实际使用的模板（全局变量）
+    let templates = loadTemplates();
+
+    // ---------- DOM 元素 ----------
+    const sceneSelect = document.getElementById('sceneSelect');
+    const dynamicForm = document.getElementById('dynamic-form');
+    const generateBtn = document.getElementById('generateBtn');
+    const previewDiv = document.getElementById('preview');
+    const toast = document.getElementById('toast');
+
+    // ---------- 初始化场景下拉框 ----------
+    function populateSceneSelect() {
+      sceneSelect.innerHTML = '<option value="">-- 选一个场景开始 --</option>';
+      templates.forEach(tpl => {
+        const option = document.createElement('option');
+        option.value = tpl.id;
+        option.textContent = tpl.name;
+        sceneSelect.appendChild(option);
+      });
+    }
+
+    // ---------- 根据场景ID获取模板对象 ----------
+    function getTemplateById(id) {
+      return templates.find(t => t.id === id);
+    }
+
+    // ---------- 渲染动态表单 ----------
+    function renderForm(template) {
+      dynamicForm.innerHTML = ''; // 清空
+
+      if (!template) {
+        dynamicForm.innerHTML = '<p style="color:#6b8f86; padding:12px; text-align:center;">👆 请先选择一个场景</p>';
+        return;
+      }
+
+      template.fields.forEach(field => {
+        const fieldGroup = document.createElement('div');
+        fieldGroup.className = 'field-group';
+
+        const label = document.createElement('label');
+        label.textContent = field.label;
+        fieldGroup.appendChild(label);
+
+        if (field.type === 'text') {
+          const input = document.createElement('input');
+          input.type = 'text';
+          input.id = field.id;
+          input.placeholder = field.placeholder || '';
+          input.setAttribute('data-field-id', field.id);
+          fieldGroup.appendChild(input);
+        } 
+        else if (field.type === 'select') {
+          // 改为带建议列表的文本框，用户可输入自定义内容
+          const input = document.createElement('input');
+          input.type = 'text';
+          input.id = field.id;
+          input.setAttribute('list', `list-${field.id}`);
+          input.setAttribute('data-field-id', field.id);
+          input.placeholder = '输入或从列表选择';
+          input.autocomplete = 'off';
+          
+          const datalist = document.createElement('datalist');
+          datalist.id = `list-${field.id}`;
+          field.options.forEach(optText => {
+            const option = document.createElement('option');
+            option.value = optText;
+            datalist.appendChild(option);
+          });
+          
+          fieldGroup.appendChild(input);
+          fieldGroup.appendChild(datalist);
+        } 
+        else if (field.type === 'checkbox') {
+          const checkboxContainer = document.createElement('div');
+          checkboxContainer.className = 'checkbox-group';
+          checkboxContainer.setAttribute('data-field-id', field.id);
+          
+          field.options.forEach(optText => {
+            const cbLabel = document.createElement('label');
+            const cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.value = optText;
+            cb.name = field.id;
+            cbLabel.appendChild(cb);
+            cbLabel.appendChild(document.createTextNode(optText));
+            checkboxContainer.appendChild(cbLabel);
+          });
+          fieldGroup.appendChild(checkboxContainer);
+        }
+
+        dynamicForm.appendChild(fieldGroup);
+      });
+    }
+
+    // ---------- 收集表单数据，返回键值对对象 ----------
+    function collectFormData(template) {
+      const data = {};
+      template.fields.forEach(field => {
+        if (field.type === 'text') {
+          const input = document.getElementById(field.id);
+          data[field.id] = input ? input.value.trim() : '';
+        } 
+        else if (field.type === 'select') {
+          // 现在是带 datalist 的文本框，直接取输入值
+          const input = document.getElementById(field.id);
+          data[field.id] = input ? input.value.trim() : '';
+        } 
+        else if (field.type === 'checkbox') {
+          const checked = document.querySelectorAll(`input[name="${field.id}"]:checked`);
+          const values = Array.from(checked).map(cb => cb.value);
+          data[field.id] = values.join('、');
+        }
+      });
+      return data;
+    }
+
+    // ---------- 根据模板和数据拼接最终文案，支持 {?field}...{/field} 条件块 ----------
+    function generatePrompt(template, data) {
+      let prompt = template.template;
+
+      // 第一步：处理条件块 {?field} 内容 {/field}
+      // 如果 field 对应的值为空，则移除整个块；否则保留内部内容并去掉标记
+      prompt = prompt.replace(/\{\?(\w+)\}([\s\S]*?)\{\/\1\}/g, (match, field, content) => {
+        // 检查 data[field] 是否存在且非空（字符串不为空）
+        const value = data[field];
+        if (value && value.trim() !== '') {
+          // 保留内容，稍后会替换占位符
+          return content;
+        } else {
+          // 字段为空，移除整个块（包括相邻的前后标点/空白）
+          return '';
+        }
+      });
+
+      // 第二步：替换普通占位符 {field}
+      for (const [key, value] of Object.entries(data)) {
+        // 如果值不为空则替换，否则替换为空字符串
+        const displayValue = value && value.trim() !== '' ? value : '';
+        prompt = prompt.replace(new RegExp(`\\{${key}\\}`, 'g'), displayValue);
+      }
+
+      // 第三步：清理多余标点和空白
+      // 去掉首尾逗号、顿号、句号、空格等
+      prompt = prompt.replace(/^[，、。；\s]+/, '');
+      prompt = prompt.replace(/[，、]+$/g, '');
+      // 合并连续逗号、顿号
+      prompt = prompt.replace(/，+/g, '，');
+      prompt = prompt.replace(/、+/g, '、');
+      prompt = prompt.replace(/\s*，\s*/g, '，');
+      prompt = prompt.replace(/\s*、\s*/g, '、');
+      // 如果出现“，。”替换为“。”
+      prompt = prompt.replace(/[，、]+。/g, '。');
+      // 去掉一个标点后紧跟空格再跟标点的情况
+      prompt = prompt.replace(/[，、]\s+[，、]/g, '，');
+      // 去除连续空格
+      prompt = prompt.replace(/\s{2,}/g, ' ');
+      // 去掉句号前的逗号
+      prompt = prompt.replace(/，。/g, '。');
+      // 如果整句话只剩下标点，清空
+      if (/^[，、。\s]+$/.test(prompt)) prompt = '';
+
+      return prompt.trim();
+    }
+
+    // ---------- 复制到剪贴板 ----------
+    async function copyToClipboard(text) {
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast();
+      } catch (err) {
+        // 降级方案：使用老的 execCommand
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+          document.execCommand('copy');
+          showToast();
+        } catch (e) {
+          alert('复制失败，请手动复制预览区文字');
+        }
+        document.body.removeChild(textarea);
+      }
+    }
+
+    // ---------- Toast 提示 ----------
+    function showToast() {
+      toast.classList.add('show');
+      setTimeout(() => {
+        toast.classList.remove('show');
+      }, 1800);
+    }
+
+    // ---------- 处理生成按钮点击 ----------
+    function onGenerate() {
+      const selectedId = sceneSelect.value;
+      if (!selectedId) {
+        alert('请先选择一个场景');
+        return;
+      }
+      const template = getTemplateById(selectedId);
+      if (!template) return;
+
+      const data = collectFormData(template);
+      const promptText = generatePrompt(template, data);
+      
+      // 显示在预览区
+      previewDiv.textContent = promptText;
+      
+      // 复制到剪贴板
+      copyToClipboard(promptText);
+    }
+
+    // ---------- 场景切换事件 ----------
+    function onSceneChange() {
+      const selectedId = sceneSelect.value;
+      const template = getTemplateById(selectedId);
+      renderForm(template);
+      // 清空预览区
+      previewDiv.innerHTML = '<span class="preview-placeholder">生成的提示词会显示在这里…</span>';
+    }
+
+    // ---------- 绑定事件 ----------
+    sceneSelect.addEventListener('change', onSceneChange);
+    generateBtn.addEventListener('click', onGenerate);
+
+    // 页面加载完成后初始化
+    populateSceneSelect();
+    // 默认没有选中场景，表单为空
+    renderForm(null);
+    // ========== 模板管理面板（可视化版） ==========
+    const adminPanel = document.getElementById('adminPanel');
+    const adminSceneList = document.getElementById('adminSceneList');
+    const sceneEditor = document.getElementById('sceneEditor');
+    const editorTitle = document.getElementById('editorTitle');
+    const sceneNameInput = document.getElementById('sceneNameInput');
+    const sceneIdInput = document.getElementById('sceneIdInput');
+    const sceneTemplateInput = document.getElementById('sceneTemplateInput');
+    const fieldsContainer = document.getElementById('fieldsContainer');
+    const variableButtons = document.getElementById('variableButtons');
+    const addFieldBtn = document.getElementById('addFieldBtn');
+    const saveSceneBtn = document.getElementById('saveSceneBtn');
+    const cancelSceneBtn = document.getElementById('cancelSceneBtn');
+    const closeAdminBtn = document.getElementById('closeAdminBtn');
+    const addSceneBtn = document.getElementById('addSceneBtn');
+    const resetDefaultBtn = document.getElementById('resetDefaultBtn');
+
+    // 字段编辑器相关
+    const fieldEditorModal = document.getElementById('fieldEditorModal');
+    const fieldTypeSelect = document.getElementById('fieldTypeSelect');
+    const fieldLabelInput = document.getElementById('fieldLabelInput');
+    const fieldIdInput = document.getElementById('fieldIdInput');
+    const fieldPlaceholderInput = document.getElementById('fieldPlaceholderInput');
+    const fieldOptionsInput = document.getElementById('fieldOptionsInput');
+    const optionsContainer = document.getElementById('optionsContainer');
+    const saveFieldBtn = document.getElementById('saveFieldBtn');
+    const cancelFieldBtn = document.getElementById('cancelFieldBtn');
+    const fieldEditorTitle = document.getElementById('fieldEditorTitle');
+
+    let editingSceneId = null; // 当前编辑的场景ID，null为新增
+    let tempFields = []; // 当前场景正在编辑的字段数组
+    let editingFieldIndex = -1; // 正在编辑的字段索引，-1为新增
+
+    // 打开管理面板
+    function openAdmin() {
+      if (!adminPanel) return;
+      adminPanel.style.display = 'block';
+      renderAdminList();
+      sceneEditor.style.display = 'none';
+    }
+
+    function closeAdmin() {
+      if (adminPanel) adminPanel.style.display = 'none';
+    }
+
+    // 渲染场景列表
+    function renderAdminList() {
+      adminSceneList.innerHTML = '';
+      if (templates.length === 0) {
+        adminSceneList.innerHTML = '<p style="color:#888;">暂无场景，点击下方新增。</p>';
+        return;
+      }
+      templates.forEach(tpl => {
+        const item = document.createElement('div');
+        item.className = 'scene-item';
+        item.style.cssText = 'display:flex; justify-content:space-between; align-items:center; padding:10px 14px; background:#f7faf9; border-radius:14px; margin-bottom:10px;';
+        item.innerHTML = `
+          <div>
+            <strong>${tpl.name}</strong>
+            <div style="font-size:12px; color:#666;">ID: ${tpl.id} | 字段数: ${tpl.fields.length}</div>
+          </div>
+          <div>
+            <button class="edit-scene-btn" style="border:none; background:#e0e0e0; padding:6px 12px; border-radius:8px; cursor:pointer;">✏️ 编辑</button>
+            <button class="delete-scene-btn" style="border:none; background:#ffcccc; padding:6px 12px; border-radius:8px; cursor:pointer; margin-left:6px;">🗑️ 删除</button>
+          </div>
+        `;
+        item.querySelector('.edit-scene-btn').addEventListener('click', () => startEditScene(tpl.id));
+        item.querySelector('.delete-scene-btn').addEventListener('click', () => {
+          if (confirm(`确定删除场景“${tpl.name}”吗？`)) {
+            templates = templates.filter(t => t.id !== tpl.id);
+            saveTemplates(templates);
+            renderAdminList();
+            refreshSceneSelect();
+          }
+        });
+        adminSceneList.appendChild(item);
+      });
+    }
+
+    // 开始编辑/新增场景
+    function startEditScene(id) {
+      editingSceneId = id;
+      sceneEditor.style.display = 'block';
+      tempFields = [];
+      if (id) {
+        const tpl = templates.find(t => t.id === id);
+        if (tpl) {
+          editorTitle.textContent = '编辑场景';
+          sceneNameInput.value = tpl.name;
+          sceneIdInput.value = tpl.id;
+          // 深拷贝字段数组，避免直接修改原数据
+          tempFields = tpl.fields.map(f => ({...f}));
+          sceneTemplateInput.value = tpl.template;
+        }
+      } else {
+        editorTitle.textContent = '新增场景';
+        sceneNameInput.value = '';
+        sceneIdInput.value = '';
+        tempFields = [];
+        sceneTemplateInput.value = '';
+      }
+      renderFields();
+      updateVariableButtons();
+    }
+
+    // 渲染字段卡片
+    function renderFields() {
+      fieldsContainer.innerHTML = '';
+      if (tempFields.length === 0) {
+        fieldsContainer.innerHTML = '<p style="color:#888; font-size:14px;">暂无字段，请点击“添加字段”</p>';
+        return;
+      }
+      tempFields.forEach((field, index) => {
+        const card = document.createElement('div');
+        card.style.cssText = 'display:flex; justify-content:space-between; align-items:center; padding:10px; background:#f0f7f5; border-radius:12px; border:1px solid #cce3de;';
+        let desc = `${field.label} (${field.type})`;
+        if (field.type === 'select' || field.type === 'checkbox') {
+          desc += ` [${field.options.join(', ')}]`;
+        }
+        card.innerHTML = `
+          <div style="font-weight:500;">${desc}</div>
+          <div>
+            <button class="edit-field-btn" data-index="${index}" style="border:none; background:#e0e0e0; padding:4px 12px; border-radius:8px; cursor:pointer;">✏️</button>
+            <button class="delete-field-btn" data-index="${index}" style="border:none; background:#ffcccc; padding:4px 12px; border-radius:8px; cursor:pointer; margin-left:4px;">🗑️</button>
+          </div>
+        `;
+        card.querySelector('.edit-field-btn').addEventListener('click', (e) => {
+          const idx = parseInt(e.target.getAttribute('data-index'));
+          openFieldEditor(idx);
+        });
+        card.querySelector('.delete-field-btn').addEventListener('click', (e) => {
+          const idx = parseInt(e.target.getAttribute('data-index'));
+          if (confirm('确定删除这个字段吗？')) {
+            tempFields.splice(idx, 1);
+            renderFields();
+            updateVariableButtons();
+          }
+        });
+        fieldsContainer.appendChild(card);
+      });
+    }
+
+    // 打开字段编辑器（新增或编辑）
+    function openFieldEditor(index) {
+      editingFieldIndex = index;
+      fieldEditorModal.style.display = 'flex';
+      if (index >= 0) {
+        fieldEditorTitle.textContent = '编辑字段';
+        const field = tempFields[index];
+        fieldTypeSelect.value = field.type;
+        fieldLabelInput.value = field.label;
+        fieldIdInput.value = field.id;
+        fieldPlaceholderInput.value = field.placeholder || '';
+        if (field.type === 'select' || field.type === 'checkbox') {
+          optionsContainer.style.display = 'block';
+          fieldOptionsInput.value = field.options.join('\n');
+        } else {
+          optionsContainer.style.display = 'none';
+          fieldOptionsInput.value = '';
+        }
+      } else {
+        fieldEditorTitle.textContent = '添加字段';
+        fieldTypeSelect.value = 'text';
+        fieldLabelInput.value = '';
+        fieldIdInput.value = '';
+        fieldPlaceholderInput.value = '';
+        optionsContainer.style.display = 'none';
+        fieldOptionsInput.value = '';
+      }
+    }
+
+    // 关闭字段编辑器
+    function closeFieldEditor() {
+      fieldEditorModal.style.display = 'none';
+      editingFieldIndex = -1;
+    }
+
+    // 字段类型切换，显示/隐藏选项输入
+    fieldTypeSelect.addEventListener('change', () => {
+      const type = fieldTypeSelect.value;
+      if (type === 'select' || type === 'checkbox') {
+        optionsContainer.style.display = 'block';
+      } else {
+        optionsContainer.style.display = 'none';
+        fieldOptionsInput.value = '';
+      }
+    });
+
+    // 保存字段
+    saveFieldBtn.addEventListener('click', () => {
+      const type = fieldTypeSelect.value;
+      const label = fieldLabelInput.value.trim();
+      const id = fieldIdInput.value.trim();
+      const placeholder = fieldPlaceholderInput.value.trim();
+      if (!label || !id) {
+        alert('字段标签和ID不能为空');
+        return;
+      }
+      let options = [];
+      if (type === 'select' || type === 'checkbox') {
+        options = fieldOptionsInput.value.split('\n').map(s => s.trim()).filter(s => s);
+        if (options.length === 0) {
+          alert('请至少输入一个选项');
+          return;
+        }
+      }
+      const newField = { type, id, label };
+      if (placeholder) newField.placeholder = placeholder;
+      if (type === 'select' || type === 'checkbox') newField.options = options;
+
+      if (editingFieldIndex >= 0) {
+        tempFields[editingFieldIndex] = newField;
+      } else {
+        tempFields.push(newField);
+      }
+      closeFieldEditor();
+      renderFields();
+      updateVariableButtons();
+    });
+
+    cancelFieldBtn.addEventListener('click', closeFieldEditor);
+    // 点击弹窗外部关闭
+    fieldEditorModal.addEventListener('click', (e) => {
+      if (e.target === fieldEditorModal) closeFieldEditor();
+    });
+
+    // 更新变量按钮（插入占位符）
+    function updateVariableButtons() {
+      variableButtons.innerHTML = '';
+      const ids = tempFields.map(f => f.id);
+      if (ids.length === 0) {
+        variableButtons.innerHTML = '<span style="color:#888; font-size:13px;">暂无字段，请先添加字段</span>';
+        return;
+      }
+      ids.forEach(id => {
+        const btn = document.createElement('button');
+        btn.textContent = `{${id}}`;
+        btn.style.cssText = 'padding:4px 10px; border:1px solid #34836e; background:#e0f2f1; border-radius:14px; cursor:pointer; font-size:14px;';
+        btn.addEventListener('click', () => {
+          // 在光标处插入占位符
+          const textarea = sceneTemplateInput;
+          const start = textarea.selectionStart;
+          const end = textarea.selectionEnd;
+          const before = textarea.value.substring(0, start);
+          const after = textarea.value.substring(end);
+          textarea.value = before + `{${id}}` + after;
+          textarea.focus();
+          textarea.setSelectionRange(start + id.length + 2, start + id.length + 2);
+        });
+        variableButtons.appendChild(btn);
+      });
+    }
+
+    // 保存场景
+    saveSceneBtn.addEventListener('click', () => {
+      const name = sceneNameInput.value.trim();
+      const id = sceneIdInput.value.trim();
+      const template = sceneTemplateInput.value.trim();
+      if (!name || !id) {
+        alert('场景名称和ID不能为空');
+        return;
+      }
+      if (!template) {
+        alert('提示词模板不能为空');
+        return;
+      }
+      // 检查ID重复
+      if (templates.some(t => t.id === id && t.id !== editingSceneId)) {
+        alert('此ID已存在，请使用其他ID');
+        return;
+      }
+      const newScene = {
+        id,
+        name,
+        fields: tempFields,  // 直接使用可视化构建的字段
+        template
+      };
+      if (editingSceneId) {
+        const index = templates.findIndex(t => t.id === editingSceneId);
+        if (index !== -1) templates[index] = newScene;
+      } else {
+        templates.push(newScene);
+      }
+      saveTemplates(templates);
+      refreshSceneSelect();
+      sceneEditor.style.display = 'none';
+      renderAdminList();
+    });
+
+    cancelSceneBtn.addEventListener('click', () => {
+      sceneEditor.style.display = 'none';
+      editingSceneId = null;
+    });
+
+    // 重置默认
+    resetDefaultBtn.addEventListener('click', () => {
+      if (confirm('确定恢复默认模板吗？所有自定义修改将丢失。')) {
+        templates = defaultTemplates.slice();
+        saveTemplates(templates);
+        refreshSceneSelect();
+        closeAdmin();
+        alert('已恢复默认模板，页面将刷新。');
+        location.reload();
+      }
+    });
+
+    // 绑定打开/关闭事件
+    closeAdminBtn.addEventListener('click', closeAdmin);
+    addSceneBtn.addEventListener('click', () => startEditScene(null));
+    addFieldBtn.addEventListener('click', () => openFieldEditor(-1));
+
+    // 点击遮罩关闭
+    adminPanel.addEventListener('click', function(e) {
+      if (e.target === adminPanel) closeAdmin();
+    });
+
+    // 添加管理按钮（保持不变）
+    function addAdminButton() {
+      const btn = document.createElement('button');
+      btn.textContent = '⚙️ 管理模板';
+      btn.style.cssText = 'display:block; margin:16px auto 0; background:#f0f7f5; border:1.5px solid #34836e; color:#1e4a4a; border-radius:24px; padding:10px 24px; font-size:14px; font-weight:600; cursor:pointer;';
+      btn.addEventListener('mouseenter', () => { btn.style.background = '#34836e'; btn.style.color = 'white'; });
+      btn.addEventListener('mouseleave', () => { btn.style.background = '#f0f7f5'; btn.style.color = '#1e4a4a'; });
+      btn.addEventListener('click', openAdmin);
+      const container = document.querySelector('.container');
+      if (container) container.appendChild(btn);
+    }
+    //addAdminButton();
+  })();
+
+</script>
+
+</body>
+</html>
